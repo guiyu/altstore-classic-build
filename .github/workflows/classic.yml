@@ -1,0 +1,26 @@
+name: Classic local build
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: macos-26
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - run: |
+          xcodebuild -version
+          export OUT="$RUNNER_TEMP/packages"
+          mkdir -p "$OUT"
+          bash .github/classic.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: classic
+          path: ${{ runner.temp }}/packages/
+          retention-days: 1
