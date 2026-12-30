@@ -6,6 +6,12 @@ permissions:
   contents: read
 jobs:
   compile:
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [mac, ipad]
+    env:
+      TARGET: ${{ matrix.target }}
     runs-on: macos-26-intel
     timeout-minutes: 22
     steps:
@@ -21,6 +27,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: classic
+          name: classic-${{ matrix.target }}
           path: ${{ runner.temp }}/packages/
           retention-days: 1

@@ -12,13 +12,15 @@ git submodule update --init --recursive --jobs 4
 git submodule status --recursive
 sed -i '' -e '/BF088D352501A821008082D9 .*AltSign-Dynamic.*,$/d' -e '/D52DD35D2AAA89A600A7F2B6 .*AltSign-Dynamic.*,$/d' AltStore.xcodeproj/project.pbxproj
 build_target() {
-  xcodebuild -workspace AltStore.xcworkspace -configuration Release -quiet "$@" build
+  xcodebuild -workspace AltStore.xcworkspace -configuration Release -quiet 'OTHER_CFLAGS=$(inherited) -Wno-error=implicit-int-conversion-on-negation' "$@" build
 }
+if [[ "$TARGET" == mac ]]; then
 build_target -scheme AltServer -destination 'generic/platform=macOS' -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO MACOSX_DEPLOYMENT_TARGET=13.0 CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 mac=build/Build/Products/Release/AltServer.app
 lipo "$mac/Contents/MacOS/AltServer" -verify_arch x86_64
 codesign --verify --deep --strict "$mac"
 ditto -c -k --keepParent "$mac" "$OUT/AltServer.zip"
+else
 mkdir objects
 lipo Dependencies/libcurl/libcurl.a -thin arm64 -output thin.a
 (cd objects && ar -x ../thin.a && chmod 644 *.o)
@@ -32,4 +34,5 @@ codesign -f -s - --entitlements AltWidget/AltWidgetExtension.entitlements "$app"
 codesign -f -s - --entitlements AltStore/AltStore.entitlements "$app"
 codesign --verify --deep --strict "$app"
 zip -qry "$OUT/AltStore.ipa" Payload
-(cd "$OUT" && shasum -a 256 AltServer.zip AltStore.ipa > SHA256SUMS)
+fi
+(cd "$OUT" && shasum -a 256 * > SHA256SUMS)
