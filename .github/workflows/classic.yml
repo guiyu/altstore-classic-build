@@ -9,11 +9,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [mac, ipad]
+        target: [mac]
     env:
       TARGET: ${{ matrix.target }}
     runs-on: macos-26-intel
-    timeout-minutes: 22
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:

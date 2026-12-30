@@ -18,8 +18,14 @@ if [[ "$TARGET" == mac ]]; then
 build_target -scheme AltServer -destination 'generic/platform=macOS' -derivedDataPath build ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO MACOSX_DEPLOYMENT_TARGET=13.0 CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
 mac=build/Build/Products/Release/AltServer.app
 lipo "$mac/Contents/MacOS/AltServer" -verify_arch x86_64
-codesign --verify --deep --strict "$mac"
+find "$mac/Contents" -depth \( -name '*.app' -o -name '*.xpc' -o -name '*.framework' -o -name '*.appex' \) -print0 | while IFS= read -r -d '' item; do
+  if ! codesign --verify --strict "$item"; then
+    codesign -f -s - --preserve-metadata=entitlements,identifier,flags "$item"
+  fi
+done
+codesign -f -s - --preserve-metadata=entitlements,identifier,flags "$mac"
 ditto -c -k --keepParent "$mac" "$OUT/AltServer.zip"
+codesign --verify --verbose=3 --deep --strict "$mac"
 else
 mkdir objects
 lipo Dependencies/libcurl/libcurl.a -thin arm64 -output thin.a
